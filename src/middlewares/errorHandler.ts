@@ -32,6 +32,9 @@ export const errorHandler = (
                 error: `A record with this ${err.meta?.target} already exists`,
             });
         }
+        if (err.code === "P2025") {
+            return res.status(404).json({ error: "Record not found" });
+        }
         return res.status(400).json({ error: "Database request error" });
     }
 

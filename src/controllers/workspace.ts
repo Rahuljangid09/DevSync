@@ -64,14 +64,55 @@ export const inviteMemberToWorkspace = async (req: Request, res: Response) => {
   res.json(newMember);
 };
 
-export const getWorkspaces = async(req:Request,res:Response)=>{
+export const removeMember = async (req: Request, res: Response) => {
+  const requesterId = req.userId;
+  const workspaceId = Number(req.params.id);
+  const targetId = Number(req.params.userId);
+
+  if (!requesterId) {
+    throw new AppError("Unauthorized", 401);
+  }
+  if (!workspaceId || !targetId) {
+    throw new AppError("Invalid request", 400)
+  }
+
+  const workspace = await prismaClient.workspace.findUnique({
+    where: {
+      id: workspaceId
+    }
+  })
+
+  if (!workspace) {
+    throw new AppError("workspace not found", 404);
+  }
+
+  if (workspace.ownerId !== requesterId) {
+    throw new AppError("Only the owner can remove the members", 403);
+  }
+  if (workspace.ownerId === targetId) {
+    throw new AppError("You can not remove the owner of the workspace", 403);
+  }
+
+  await prismaClient.workspaceMember.delete({
+    where: {
+      workspaceId_userId: {
+        workspaceId: workspaceId,
+        userId: targetId
+      }
+    }
+  })
+
+  res.json({ message: "Member removed successfully" })
+}
+
+export const getWorkspaces = async (req: Request, res: Response) => {
   const userId = req.userId;
   if (!userId) {
     throw new AppError("Unauthorized: User ID not found", 401);
   }
   const memberships = await prismaClient.workspaceMember.findMany({
-    where: {userId: userId},
-    include: {workspace: true}
+    where: { userId: userId },
+    include: { workspace: true }
   });
   const workspaces = memberships.map(membership => membership.workspace);
   res.json(workspaces);

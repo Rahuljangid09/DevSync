@@ -13,6 +13,18 @@ enum WorkspaceRole {
   MEMBER
 }
 
+enum ProjectStatus {
+  ACTIVE
+  ARCHIVED
+  ON_HOLD
+}
+
+enum TaskStatus {
+  TODO
+  IN_PROGRESS
+  DONE
+}
+
 model User {
   id       Int    @id @default(autoincrement())
   name     String
@@ -24,6 +36,7 @@ model User {
 
   ownedWorkspaces      Workspace[]
   workspaceMemberships WorkspaceMember[]
+  assignedTasks        Task[]
 
   @@map("users")
 }
@@ -35,7 +48,8 @@ model Workspace {
   ownerId     Int
   owner       User    @relation(fields: [ownerId], references: [id])
 
-  members WorkspaceMember[]
+  members  WorkspaceMember[]
+  projects Project[]
 
   createdAt DateTime @default(now())
   updatedAt DateTime @updatedAt
@@ -57,4 +71,42 @@ model WorkspaceMember {
 
   @@unique([workspaceId, userId])
   @@map("workspace_members")
+}
+
+model Project {
+  id          Int           @id @default(autoincrement())
+  name        String
+  description String?
+  status      ProjectStatus @default(ACTIVE)
+
+  startDate DateTime?
+  endDate   DateTime?
+
+  workspaceId Int
+  workspace   Workspace @relation(fields: [workspaceId], references: [id])
+
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  tasks Task[]
+
+  @@map("projects")
+}
+
+model Task {
+  id Int @id @default(autoincrement())
+
+  projectId Int
+  project   Project @relation(fields: [projectId], references: [id])
+  title String
+  description String?
+  status TaskStatus @default(TODO)
+  assigneeId Int?
+  assignee User? @relation(fields: [assigneeId], references: [id])
+  
+
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  @@map("tasks")
 }
