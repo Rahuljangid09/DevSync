@@ -2,6 +2,7 @@ import { Request, Response } from "express";
 import { prismaClient } from "..";
 import { AppError } from "../utils/AppError";
 import { createTaskSchema, updateTaskSchema } from "../schema/task";
+import { TaskStatus } from "../generated/prisma/enums";
 
 export const createTask = async (req: Request, res: Response) => {
     createTaskSchema.parse(req.body);
@@ -40,6 +41,22 @@ export const createTask = async (req: Request, res: Response) => {
     res.json(task);
 }
 
+export const getTasksByProject = async (req: Request, res: Response) => {
+    const projectId = Number(req.params.id);
+    const { status, assignee, sort } = req.query;
+
+    const tasks = await prismaClient.task.findMany({
+        where: {
+            projectId,
+            ...(status && { status: status as TaskStatus }),
+            ...(assignee && { assigneeId: Number(assignee) }),
+        },
+        orderBy: sort ? { [sort as string]: "asc" } : undefined,
+    });
+
+    res.json(tasks);
+};
+
 export const getTaskById = async(req:Request,res:Response)=>{
     const taskId = Number(req.params.id);
     const task = await prismaClient.task.findUnique({
@@ -55,7 +72,7 @@ export const getTaskById = async(req:Request,res:Response)=>{
 
 export const updateTask = async(req:Request,res:Response)=>{
     updateTaskSchema.parse(req.body);
-    const {title,description,assigneeId,status} = req.body;
+    const {title,description,assigneeId,status,deadline} = req.body;
     const taskId = Number(req.params.id);
     const updatedTask = await prismaClient.task.update({
         where:{
@@ -65,7 +82,8 @@ export const updateTask = async(req:Request,res:Response)=>{
             title,
             description,
             assigneeId,
-            status
+            status,
+            deadline
         }
     })
     res.json(updatedTask);

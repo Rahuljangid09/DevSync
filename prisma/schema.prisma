@@ -25,6 +25,12 @@ enum TaskStatus {
   DONE
 }
 
+enum TaskPriority {
+  LOW
+  MEDIUM
+  HIGH
+}
+
 model User {
   id       Int    @id @default(autoincrement())
   name     String
@@ -78,6 +84,8 @@ model Project {
   name        String
   description String?
   status      ProjectStatus @default(ACTIVE)
+  githubRepo  String? 
+  githubToken String? 
 
   startDate DateTime?
   endDate   DateTime?
@@ -88,25 +96,54 @@ model Project {
   createdAt DateTime @default(now())
   updatedAt DateTime @updatedAt
 
-  tasks Task[]
+  tasks    Task[]
+  commits  Commit[]
+  summary  Summary[]
 
   @@map("projects")
 }
 
 model Task {
   id Int @id @default(autoincrement())
-
   projectId Int
   project   Project @relation(fields: [projectId], references: [id])
   title String
   description String?
   status TaskStatus @default(TODO)
+  priority TaskPriority @default(LOW)
   assigneeId Int?
   assignee User? @relation(fields: [assigneeId], references: [id])
-  
+  deadline DateTime?
 
   createdAt DateTime @default(now())
   updatedAt DateTime @updatedAt
 
   @@map("tasks")
+}
+
+model Commit {
+  id          Int      @id @default(autoincrement())
+  sha         String   @unique
+  message     String
+  author      String
+  committedAt DateTime
+
+  projectId Int
+  project   Project @relation(fields: [projectId], references: [id])
+
+  createdAt DateTime @default(now())
+
+  @@map("commits")
+}
+
+model Summary {
+  id      Int    @id @default(autoincrement())
+  content String
+
+  projectId Int
+  project   Project @relation(fields: [projectId], references: [id])
+
+  generatedAt DateTime @default(now())
+
+  @@map("summaries")
 }

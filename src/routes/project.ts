@@ -4,7 +4,9 @@ import { asyncHandler } from "../utils/asyncHandler";
 import { authMiddleware } from "../middlewares/authMiddleware";
 import { requireWorkspaceMember } from "../middlewares/requireWorkspaceMember";
 import { requireProjectMember } from "../middlewares/requireProjectMember";
-import { createTask } from "../controllers/task";
+import { createTask, getTasksByProject } from "../controllers/task";
+import { connectGitHub, disconnectGithub, getCommits, syncGitHub } from "../controllers/github";
+import { generateSummary, getSummary } from "../controllers/summary";
 
 const projectRoutes = Router();
 
@@ -13,5 +15,20 @@ projectRoutes.get("/workspace/:id/projects", [authMiddleware, requireWorkspaceMe
 projectRoutes.get("/:id", authMiddleware, requireProjectMember, asyncHandler(getProjectById));
 projectRoutes.put("/:id", authMiddleware, requireProjectMember, asyncHandler(updateProject));
 projectRoutes.delete("/:id", authMiddleware, requireProjectMember, asyncHandler(deleteProject));
+
+//task routes
 projectRoutes.post("/:id/tasks", authMiddleware, asyncHandler(requireProjectMember), asyncHandler(createTask));
+projectRoutes.get("/:id/tasks", authMiddleware, asyncHandler(requireProjectMember), asyncHandler(getTasksByProject));
+
+//github routes
+projectRoutes.post("/:id/github/connect", [authMiddleware, requireProjectMember], asyncHandler(connectGitHub));
+projectRoutes.post("/:id/github/syncCommits", [authMiddleware, requireProjectMember], asyncHandler(syncGitHub));
+projectRoutes.get("/:id/commits",[authMiddleware,requireProjectMember],asyncHandler(getCommits));
+projectRoutes.delete("/:id/github/disconnect",[authMiddleware,requireProjectMember],asyncHandler(disconnectGithub));
+
+
+// AI-Summary routes
+projectRoutes.post("/:id/summary", [authMiddleware, requireProjectMember], asyncHandler(generateSummary));
+projectRoutes.get("/:id/summary", [authMiddleware, requireProjectMember], asyncHandler(getSummary));
+
 export default projectRoutes;

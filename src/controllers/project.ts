@@ -32,13 +32,19 @@ export const getProjectById = async (req: Request, res: Response) => {
 };
 
 export const updateProject = async (req: Request, res: Response) => {
-  const { name, description } = updateProjectSchema.parse(req.body);
-  const projectId = req.params.id;
+  const { name, description, status, startDate, endDate } = updateProjectSchema.parse(req.body);
+  const projectId = Number(req.params.id);
   const updatedProject = await prismaClient.project.update({
-    where:{id:Number(projectId)},
-    data:{ name, description}
-  })
-  
+    where: { id: projectId },
+    data: {
+      ...(name !== undefined && { name }),
+      ...(description !== undefined && { description }),
+      ...(status !== undefined && { status }),
+      ...(startDate !== undefined && { startDate }),
+      ...(endDate !== undefined && { endDate }),
+    },
+  });
+
   res.json(updatedProject);
 };
 
