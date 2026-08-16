@@ -3,6 +3,7 @@ import { prismaClient } from "..";
 import { AppError } from "../utils/AppError";
 import { createTaskSchema, updateTaskSchema } from "../schema/task";
 import { TaskStatus } from "../generated/prisma/enums";
+import { notifyTaskAssignment } from "../utils/notifyTaskAssignment";
 
 export const createTask = async (req: Request, res: Response) => {
     createTaskSchema.parse(req.body);
@@ -38,6 +39,9 @@ export const createTask = async (req: Request, res: Response) => {
             projectId
         }
     })
+    if (assigneeId) {
+        await notifyTaskAssignment(assigneeId, task.title);
+    }
     res.json(task);
 }
 
@@ -57,28 +61,28 @@ export const getTasksByProject = async (req: Request, res: Response) => {
     res.json(tasks);
 };
 
-export const getTaskById = async(req:Request,res:Response)=>{
+export const getTaskById = async (req: Request, res: Response) => {
     const taskId = Number(req.params.id);
     const task = await prismaClient.task.findUnique({
-        where:{
-            id:taskId
+        where: {
+            id: taskId
         }
     })
-    if(!task){
-        throw new AppError("Task not found",404);
+    if (!task) {
+        throw new AppError("Task not found", 404);
     }
     res.json(task);
 }
 
-export const updateTask = async(req:Request,res:Response)=>{
+export const updateTask = async (req: Request, res: Response) => {
     updateTaskSchema.parse(req.body);
-    const {title,description,assigneeId,status,deadline} = req.body;
+    const { title, description, assigneeId, status, deadline } = req.body;
     const taskId = Number(req.params.id);
     const updatedTask = await prismaClient.task.update({
-        where:{
-            id:taskId
+        where: {
+            id: taskId
         },
-        data:{
+        data: {
             title,
             description,
             assigneeId,
@@ -86,18 +90,21 @@ export const updateTask = async(req:Request,res:Response)=>{
             deadline
         }
     })
+    if (req.body.assigneeId !== undefined) {
+        await notifyTaskAssignment(Number(updatedTask.assigneeId), updatedTask.title);
+    }
     res.json(updatedTask);
 }
 
-export const deleteTask = async(req:Request,res:Response)=>{
+export const deleteTask = async (req: Request, res: Response) => {
     const taskId = Number(req.params.id);
     await prismaClient.task.delete({
-        where:{
-            id:taskId
+        where: {
+            id: taskId
         }
     })
     res.json({
-        success:true,
-        message:"Task deleted successfully"
+        success: true,
+        message: "Task deleted successfully"
     });
 }

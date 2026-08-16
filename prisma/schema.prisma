@@ -31,6 +31,11 @@ enum TaskPriority {
   HIGH
 }
 
+enum NotificationType {
+  TASK_ASSIGNED
+  DEADLINE_APPROACHING
+}
+
 model User {
   id       Int    @id @default(autoincrement())
   name     String
@@ -43,6 +48,7 @@ model User {
   ownedWorkspaces      Workspace[]
   workspaceMemberships WorkspaceMember[]
   assignedTasks        Task[]
+  notifications        Notification[]
 
   @@map("users")
 }
@@ -99,6 +105,7 @@ model Project {
   tasks    Task[]
   commits  Commit[]
   summary  Summary[]
+  documentation Documentation[]
 
   @@map("projects")
 }
@@ -146,4 +153,31 @@ model Summary {
   generatedAt DateTime @default(now())
 
   @@map("summaries")
+}
+
+model Documentation {
+  id      Int    @id @default(autoincrement())
+  content String
+
+  projectId Int
+  project   Project @relation(fields: [projectId], references: [id])
+
+  generatedAt DateTime @default(now())
+
+  @@map("documentation")
+}
+
+model Notification {
+  id      Int    @id @default(autoincrement())
+  message String
+
+  userId    Int
+  user      User @relation(fields: [userId], references: [id])
+
+  type NotificationType 
+  read Boolean @default(false)
+
+  createdAt DateTime @default(now())
+
+  @@map("notifications")
 }

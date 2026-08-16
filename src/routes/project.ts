@@ -7,6 +7,7 @@ import { requireProjectMember } from "../middlewares/requireProjectMember";
 import { createTask, getTasksByProject } from "../controllers/task";
 import { connectGitHub, disconnectGithub, getCommits, syncGitHub } from "../controllers/github";
 import { generateSummary, getSummary } from "../controllers/summary";
+import { generateDocs, getDocs } from "../controllers/documentation";
 
 const projectRoutes = Router();
 
@@ -31,4 +32,7 @@ projectRoutes.delete("/:id/github/disconnect",[authMiddleware,requireProjectMemb
 projectRoutes.post("/:id/summary", [authMiddleware, requireProjectMember], asyncHandler(generateSummary));
 projectRoutes.get("/:id/summary", [authMiddleware, requireProjectMember], asyncHandler(getSummary));
 
+// AI-Documentation routes
+projectRoutes.post("/:id/docs", [authMiddleware,requireProjectMember],asyncHandler(generateDocs));
+projectRoutes.get("/:id/docs", [authMiddleware,requireProjectMember],asyncHandler(getDocs));
 export default projectRoutes;
